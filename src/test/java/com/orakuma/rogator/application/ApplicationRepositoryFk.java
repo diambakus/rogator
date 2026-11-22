@@ -1,5 +1,7 @@
 package com.orakuma.rogator.application;
 
+import org.springframework.data.domain.Limit;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +71,30 @@ public class ApplicationRepositoryFk implements ApplicationRepository {
   public List<ApplicationEntity> findRelevantApplications(
       String employeeId, Long unitId, ApplicationStatus pending, ApplicationStatus created) {
     return List.of();
+  }
+
+  @Override
+  public List<ApplicationEntity> findRecentByUnitAndAssigneeAndStatus(
+      String employeeId, Long unitId, ApplicationStatus status, Limit limit) {
+    return List.of();
+  }
+
+  @Override
+  public int assignIfUnassigned(
+      String publicId, String employeeId, ApplicationStatus waiting, ApplicationStatus processing) {
+    return 0;
+  }
+
+  @Override
+  public int unassignIfAssignedTo(
+      String publicId, String employeeId, ApplicationStatus processing, ApplicationStatus waiting) {
+    return 0;
+  }
+
+  @Override
+  public int finishIfAssignedTo(
+      Long id, String employeeId, ApplicationStatus processing, ApplicationStatus done) {
+    return 0;
   }
 
   @Override

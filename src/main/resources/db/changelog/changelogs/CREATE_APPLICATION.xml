@@ -433,4 +433,55 @@
                 columnName="expires_at"/>
     </changeSet>
 
+    <!-- ================================================================= -->
+    <!-- CHANGESET 15 - INDEX for the employee dashboard queries           -->
+    <!-- ================================================================= -->
+
+    <changeSet id="15-create-dashboard-index" author="adruida">
+
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists
+                        tableName="applications"
+                        schemaName="${schemaName}"
+                        indexName="idx_applications_unit_status_assignee"/>
+            </not>
+        </preConditions>
+
+        <createIndex
+                tableName="applications"
+                schemaName="${schemaName}"
+                indexName="idx_applications_unit_status_assignee">
+            <column name="requested_to_unit_id"/>
+            <column name="status"/>
+            <column name="assignee_id"/>
+        </createIndex>
+
+    </changeSet>
+
+    <!-- ================================================================= -->
+    <!-- CHANGESET 16 - WIDEN status: PAYMENT_FAILED is 14 characters      -->
+    <!-- ================================================================= -->
+
+    <changeSet id="16-widen-status-column" author="adruida">
+
+        <!-- Only widen: never shrink a column that is already larger (e.g. by ddl-auto). -->
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = '${schemaName}'
+                  AND table_name = 'applications'
+                  AND column_name = 'status'
+                  AND character_maximum_length &lt; 32
+            </sqlCheck>
+        </preConditions>
+
+        <modifyDataType
+                tableName="applications"
+                schemaName="${schemaName}"
+                columnName="status"
+                newDataType="VARCHAR(32)"/>
+
+    </changeSet>
+
 </databaseChangeLog>

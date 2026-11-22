@@ -34,9 +34,7 @@ spring:
       mode: always
   security:
     oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: issuer
+      # Resource-server issuers live in app.security.oauth2.issuers (multi-issuer, see SecurityConfig).
       client:
         registration:
           pi-spi:
@@ -81,6 +79,23 @@ management:
       base-path: /rogator
 
 app:
+  security:
+    keycloak:
+      # Roles of this Keycloak client (plus realm roles) become ROLE_<role> authorities.
+      client-id: niasse
+      # Access-token claim with the employee's unit ids, e.g. "units": [7, 12]. Filled by a
+      # Keycloak "User Attribute" mapper on the niasse client; stoa writes the attribute.
+      units-claim: units
+    oauth2:
+      # Trusted token issuers (exact "iss" values), one per Keycloak realm. Profiles list them as a
+      # YAML list; ROGATOR_OAUTH2_ISSUERS takes a comma-separated list. Empty = startup fails.
+      issuers: ${ROGATOR_OAUTH2_ISSUERS:}
+  files:
+    access:
+      # Employees may read the files of applications sent to their own unit.
+      employee-authority: ROLE_EMPLOYEE
+      # Read/upload every application's files in every unit. Blank = nobody; e.g. ROLE_ADMIN.
+      staff-authority: ${ROGATOR_FILES_STAFF_AUTHORITY:}
   storage:
     # Override with ROGATOR_STORAGE_ROOT (e.g. /var/lib/rogator/uploads or D:\rogator\uploads).
     # Default is portable: <user home>/rogator/uploads on Linux, macOS and Windows.

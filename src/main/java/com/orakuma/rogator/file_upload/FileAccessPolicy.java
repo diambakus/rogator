@@ -1,6 +1,7 @@
 package com.orakuma.rogator.file_upload;
 
 import com.orakuma.rogator.application.ApplicationEntity;
+import com.orakuma.rogator.employee.EmployeeDirectory;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.env.Environment;
@@ -16,7 +17,7 @@ import org.springframework.stereotype.Component;
  * {@link ApplicationEntity#getAssigneeId()}.
  *
  * <ul>
- *   <li>read: requestor, assignee or staff
+ *   <li>read: requestor, assignee, staff, or an employee of the unit the application was sent to
  *   <li>upload: requestor or staff
  * </ul>
  */
@@ -26,12 +27,14 @@ public class FileAccessPolicy {
 
   private final Environment environment;
   private final FileAccessProperties properties;
+  private final EmployeeDirectory employeeDirectory;
 
   public boolean canRead(ApplicationEntity application) {
     return bypass()
         || isStaff()
         || isSubject(application.getRequestorId())
-        || isSubject(application.getAssigneeId());
+        || isSubject(application.getAssigneeId())
+        || isEmployeeOfUnit(application.getRequestedToUnitId());
   }
 
   public boolean canUpload(ApplicationEntity application) {
@@ -44,11 +47,22 @@ public class FileAccessPolicy {
   }
 
   private boolean isStaff() {
+    return hasAuthority(properties.staffAuthority());
+  }
+
+  /** Unit ids come from the access token (see JwtEmployeeDirectory). */
+  private boolean isEmployeeOfUnit(Long unitId) {
     Authentication auth = current();
-    String staff = properties.staffAuthority();
+    return unitId != null
+        && hasAuthority(properties.employeeAuthority())
+        && employeeDirectory.unitsOf(auth.getName()).contains(unitId);
+  }
+
+  private boolean hasAuthority(String authority) {
+    Authentication auth = current();
     return auth != null
-        && StringUtils.isNotBlank(staff)
-        && auth.getAuthorities().stream().anyMatch(a -> staff.equals(a.getAuthority()));
+        && StringUtils.isNotBlank(authority)
+        && auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
   }
 
   private boolean isSubject(String ownerId) {
