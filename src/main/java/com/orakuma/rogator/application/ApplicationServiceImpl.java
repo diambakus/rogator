@@ -7,12 +7,14 @@ import com.orakuma.rogator.utils.TrackingCodeUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,9 +30,19 @@ public class ApplicationServiceImpl implements ApplicationService {
   /** A paid application waiting for an employee of its unit to take it. */
   static final ApplicationStatus WAITING_STATUS = ApplicationStatus.PAID;
 
+  private static final List<ApplicationStatus> REQUESTOR_BOARD_STATUSES_WITHOUT_PAID =
+      List.of(
+          ApplicationStatus.CREATED,
+          ApplicationStatus.PROCESSING,
+          ApplicationStatus.ONGOING,
+          ApplicationStatus.PAYMENT_FAILED,
+          ApplicationStatus.APPROVED);
+
   private final ApplicationRepository applicationRepository;
   private final ApplicationMapper applicationMapper;
   private final RepositoriesHandler repositoriesHandler;
+  private final RequestorBoardProperties requestorBoardProperties;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Override
   @Transactional
@@ -153,7 +165,14 @@ public class ApplicationServiceImpl implements ApplicationService {
               id, employeeId, application.getStatus(), application.getAssigneeId()));
     }
     log.info("Application {} finished by employee {}", id, employeeId);
+    publishFinished(application);
     return applicationMapper.toDto(application);
+  }
+
+  private void publishFinished(ApplicationEntity application) {
+    eventPublisher.publishEvent(
+        new ApplicationFinishedEvent(
+            application.getName(), application.getTrackingCode(), application.getEmail()));
   }
 
   @Override
@@ -235,15 +254,15 @@ public class ApplicationServiceImpl implements ApplicationService {
 
   @Override
   public List<ApplicationDto> getApplicationsForRequestorTrack(String requestorId) {
-    List<ApplicationStatus> statuses =
-        List.of(
-            ApplicationStatus.CREATED,
-            ApplicationStatus.PROCESSING,
-            ApplicationStatus.ONGOING,
+    List<ApplicationEntity> requestorBoardApplications =
+        new ArrayList<>(
+            applicationRepository.findByRequestorIdAndStatus(
+                requestorId, REQUESTOR_BOARD_STATUSES_WITHOUT_PAID));
+    requestorBoardApplications.addAll(
+        applicationRepository.findLatestByRequestorIdAndStatus(
+            requestorId,
             ApplicationStatus.PAID,
-            ApplicationStatus.PAYMENT_FAILED,
-            ApplicationStatus.APPROVED);
-    return applicationMapper.toDtos(
-        applicationRepository.findByRequestorIdAndStatus(requestorId, statuses));
+            Limit.of(requestorBoardProperties.latestPaidApplicationsLimit())));
+    return applicationMapper.toDtos(requestorBoardApplications);
   }
 }

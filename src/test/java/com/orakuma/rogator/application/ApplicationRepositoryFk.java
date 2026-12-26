@@ -112,6 +112,12 @@ public class ApplicationRepositoryFk implements ApplicationRepository {
   }
 
   @Override
+  public List<ApplicationEntity> findLatestByRequestorIdAndStatus(
+      String requestorId, ApplicationStatus status, Limit limit) {
+    return List.of();
+  }
+
+  @Override
   public int updateStatusForExpiredApplications(
       ApplicationStatus status, ApplicationStatus newStatus, LocalDateTime cutoffTime) {
     return 0;

@@ -101,6 +101,8 @@ app:
     # Default is portable: <user home>/rogator/uploads on Linux, macOS and Windows.
     root: ${ROGATOR_STORAGE_ROOT:${user.home}/rogator/uploads}
     attachmentsFolderName: applications-attachments
+  requestor-board:
+    latest-paid-applications-limit: ${ROGATOR_REQUESTOR_BOARD_LATEST_PAID_APPLICATIONS_LIMIT:3}
   application:
     creation:
       durability: 3600 # 6 hours
