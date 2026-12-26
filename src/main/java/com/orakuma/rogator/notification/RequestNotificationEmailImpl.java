@@ -30,26 +30,51 @@ public class RequestNotificationEmailImpl implements RequestNotification {
 
         Obrigado pela sua compra! Em caso de dúvidas, entre em contato com o suporte.
     """;
+
+  private static final String SERVICE_COMPLETION_TEMPLATE =
+      """
+        Olá!
+
+        O seu pedido foi concluído:
+        - **Serviço:** %s
+        - **Código de acompanhamento:** %s
+
+        Em caso de dúvidas, entre em contato com o suporte.
+    """;
+
   private final JavaMailSender mailSender;
 
   @Async
   @Override
   public void notifyRequestor(
       String serviceTitle, String trackingCode, BigDecimal price, String toEmail) {
-    SimpleMailMessage message = new SimpleMailMessage();
-    message.setTo(toEmail);
-    message.setSubject("Sua compra - " + serviceTitle);
-
     NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance(Locale.of("pt", "PT"));
     String formattedPrice = currencyFormatter.format(price);
-    message.setText(
+    send(
+        toEmail,
+        "Sua compra - " + serviceTitle,
         REQUEST_SERVICE_CONFIRMATION_TEMPLATE.formatted(
             serviceTitle, formattedPrice, trackingCode));
+  }
+
+  @Async
+  @Override
+  public void notifyCompletion(String serviceTitle, String trackingCode, String toEmail) {
+    send(
+        toEmail,
+        "Pedido concluído - " + serviceTitle,
+        SERVICE_COMPLETION_TEMPLATE.formatted(serviceTitle, trackingCode));
+  }
+
+  private void send(String toEmail, String subject, String text) {
+    SimpleMailMessage message = new SimpleMailMessage();
+    message.setTo(toEmail);
+    message.setSubject(subject);
+    message.setText(text);
     try {
-      this.mailSender.send(message);
+      mailSender.send(message);
     } catch (MailException ex) {
-      log.error("Error sending email", ex);
-      System.err.println(ex.getMessage());
+      log.error("Error sending email with subject '{}'", subject, ex);
     }
   }
 }

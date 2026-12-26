@@ -63,6 +63,18 @@ public interface ApplicationRepository extends CrudRepository<ApplicationEntity,
       @Param("requestorId") String requestorId,
       @Param("statuses") List<ApplicationStatus> statuses);
 
+  @Query(
+      """
+          select a from ApplicationEntity a
+          where a.requestorId = :requestorId
+            and a.status = :status
+          order by a.created desc
+      """)
+  List<ApplicationEntity> findLatestByRequestorIdAndStatus(
+      @Param("requestorId") String requestorId,
+      @Param("status") ApplicationStatus status,
+      Limit limit);
+
   /**
    * Assigns a waiting application in one statement (compare-and-set), so two employees taking it
    * at the same time cannot both succeed. Returns 0 when it is no longer unassigned and waiting.

@@ -4,6 +4,7 @@ import com.orakuma.rogator.application.exceptions.ApplicationStateConflictExcept
 import com.orakuma.rogator.utils.RepositoriesHandler;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
@@ -23,9 +24,14 @@ class AssignApplicationTest {
 
   private final ApplicationRepository repository = mock(ApplicationRepository.class);
   private final RepositoriesHandler repositoriesHandler = mock(RepositoriesHandler.class);
+  private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
   private final ApplicationServiceImpl service =
       new ApplicationServiceImpl(
-          repository, Mappers.getMapper(ApplicationMapper.class), repositoriesHandler);
+          repository,
+          Mappers.getMapper(ApplicationMapper.class),
+          repositoriesHandler,
+          new RequestorBoardProperties(3),
+          eventPublisher);
 
   @Test
   void assignsPaidApplication() {
@@ -125,6 +131,7 @@ class AssignApplicationTest {
         .thenReturn(application(ApplicationStatus.DONE, "emp-1"));
 
     assertThat(service.finishByEmployee(1L, "emp-1").status()).isEqualTo("DONE");
+    verify(eventPublisher).publishEvent(any(ApplicationFinishedEvent.class));
   }
 
   @Test
@@ -137,6 +144,7 @@ class AssignApplicationTest {
 
     assertThatThrownBy(() -> service.finishByEmployee(1L, "emp-1"))
         .isInstanceOf(ApplicationStateConflictException.class);
+    verifyNoInteractions(eventPublisher);
   }
 
   private static ApplicationEntity application(ApplicationStatus status, String assigneeId) {
